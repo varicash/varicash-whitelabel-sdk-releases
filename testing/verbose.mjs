@@ -45,6 +45,7 @@ console.log(`\n  SDK returned: created=${(await vc.registerCustomer({ phone, nam
 
 title(3, "createClientToken: a second link for the same customer");
 const link2 = await vc.createClientToken({ referralId: j.referralId, platform: "SDK Test", returnUrl: "https://example.com/done" });
+console.log(`\n  OPEN THIS IN A BROWSER (unused, single use, 15 min):\n\n  ${link2.url}\n`);
 
 title(4, "getCustomer by referralId");
 await vc.getCustomer({ referralId: j.referralId });
@@ -75,4 +76,4 @@ title(16, "wrong key is rejected");
 await attempt(() => new Varicash({ accessKey: "no-such-key", secretKey: "wrong", baseUrl, fetch: showFetch }).getWebhook());
 
 console.log("\nDone. Link 2 was not opened. Paste it in a browser to see the journey page:");
-console.log(" ", VC_SHOW_FULL === "1" ? link2.url : clean(link2.url) + "   (set VC_SHOW_FULL=1 to print the full link)");
+console.log("\n  " + link2.url);

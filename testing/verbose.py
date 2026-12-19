@@ -76,6 +76,7 @@ print(f"\n  SDK returned: created={r.created} (expected False)")
 title(3, "create_client_token: a second link for the same customer")
 link2 = vc.create_client_token(referral_id=j.referral_id, platform="SDK Test", return_url="https://example.com/done")
 print(f"\n  SDK returned: expires_in={link2.expires_in}")
+print("\n  OPEN THIS IN A BROWSER (unused, single use, 15 min):\n\n  " + link2.url + "\n")
 
 title(4, "get_customer by referral_id")
 vc.get_customer(referral_id=j.referral_id)
@@ -117,4 +118,4 @@ title(16, "wrong key is rejected")
 attempt(Varicash("no-such-key", "wrong", base_url=BASE, _transport=show(_urllib_transport)).get_webhook)
 
 print("\nDone. Link 2 was not opened. Paste it in a browser to see the journey page:")
-print(" ", link2.url if FULL else clean(link2.url) + "   (set VC_SHOW_FULL=1 to print the full link)")
+print("\n  " + link2.url)
