@@ -82,6 +82,18 @@ ALL PASSED
 
 The exact numbers (customer count, lender list) can differ. Any `FAIL` line shows the error code. Look it up in "When something fails" below.
 
+### See every request and response
+
+`verbose.py` / `verbose.mjs` run the same flow plus more calls (16 steps), and print every URL, header, request body and response body.
+The secret key is always masked, and login tokens are shortened. Set `VC_SHOW_FULL=1` to print them whole.
+
+```bash
+python testing/verbose.py                          # Python
+node --env-file=.env testing/verbose.mjs           # JavaScript (Node 20.6+; or export the variables first)
+```
+
+It also prints a second journey link at the end. Paste it into a browser to see the page.
+
 ## 4. What the smoke test does, step by step
 
 This is the flow your own integration will follow.
