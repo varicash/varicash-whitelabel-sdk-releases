@@ -5,8 +5,7 @@ No real clients, no real money. Python and JavaScript are covered the same way.
 
 | | |
 |---|---|
-| Testing API | `https://testing.api.partners.varicash.in` |
-| Journey page (where the link opens) | `https://testing.app.partners.varicash.in/partnerPlatform` |
+| Testing API address | Given to you by Varicash. Set it as `VC_BASE_URL` (see below). |
 | Production | **Not live yet.** Do not point tests at it. |
 | Needs | Python >= 3.9, or Node >= 20 |
 
@@ -16,7 +15,7 @@ Ask the SDK owner for these. Do not ask for them in a public chat, and never com
 
 1. **An access key and a secret key** for the test company. The secret is shown once, so store it right away.
 2. **Your public IP added to the allowlist.** The API only answers listed IPs. Find yours with `curl https://api.ipify.org` and send it to the SDK owner. If you move networks (VPN, office to home), send the new IP.
-3. Keys last about 6 months, and there is one active key per company.
+3. Keys expire. Ask for a new one when yours stops working.
 
 Put them in your shell, not in a file inside the repo:
 
@@ -26,7 +25,11 @@ export VC_SECRET_KEY="paste-secret-key"
 export VC_TEST_PHONE="9000000123"   # see "Test phone numbers" below
 ```
 
-`VC_BASE_URL` is optional. It defaults to the testing API above.
+The testing address is given to you by Varicash:
+
+```bash
+export VC_BASE_URL="paste-the-testing-address-you-were-given"
+```
 
 ## 2. Install the SDK
 
@@ -98,13 +101,13 @@ import os
 from varicash_whitelabel import Varicash, ClientSession
 
 vc = Varicash(os.environ["VC_ACCESS_KEY"], os.environ["VC_SECRET_KEY"],
-              base_url="https://testing.api.partners.varicash.in")
+              base_url=os.environ["VC_BASE_URL"])
 
 j = vc.start_journey("9000000123", "Test User", platform="SDK Test", lender="SIB",
                      return_url="https://example.com/done")
 print(j.url)                       # open this in a browser to see the journey page
 
-s = ClientSession.from_url(j.url, base_url="https://testing.api.partners.varicash.in")
+s = ClientSession.from_url(j.url, base_url=os.environ["VC_BASE_URL"])
 s.consent()                        # required before profile / lenders / journey
 print(s.get_profile()["profile"]["missing"])
 print([x["name"] for x in s.lenders()["lenders"]])
@@ -116,7 +119,7 @@ JavaScript, same flow:
 import { Varicash } from "@varicash/whitelabel-sdk";
 import { ClientSession } from "@varicash/whitelabel-sdk/client";
 
-const baseUrl = "https://testing.api.partners.varicash.in";
+const baseUrl = process.env.VC_BASE_URL;
 const vc = new Varicash({ accessKey: process.env.VC_ACCESS_KEY, secretKey: process.env.VC_SECRET_KEY, baseUrl });
 
 const j = await vc.startJourney({ phone: "9000000123", name: "Test User" },
@@ -137,7 +140,7 @@ Two things that surprise people:
 
 1. Run `start_journey` (or `create_client_token`) and copy the printed `url`.
 2. Open it within 15 minutes.
-3. Expected: the Varicash page opens on `testing.app.partners.varicash.in/partnerPlatform` and loads the client's journey. You should **not** land on a login page.
+3. Expected: the Varicash page opens and loads the client's journey. You should **not** land on a login page.
 4. Open the same link again. Expected: it is rejected, because the link is single use.
 
 If you land on a login page, tell the SDK owner. The testing server's link setting is wrong.
@@ -145,24 +148,24 @@ If you land on a login page, tell the SDK owner. The testing server's link setti
 ## 6. Test phone numbers (read this)
 
 - Use **made-up 10-digit numbers**, for example `9000000xxx`. The SDK rejects anything that is not 10 digits (`INVALID_PHONE`).
-- **Use a new number each run.** The server allows only **3 registrations per phone per hour**. Reusing a number soon trips `RATE_LIMITED`.
+- **Use a new number each run.** Registrations are rate limited per phone number, so reusing one number repeatedly soon trips `RATE_LIMITED`.
 - Registering the same phone again is safe. It returns the existing customer (`created=False`).
 - Do not use real people's numbers, and do not use reserved test numbers.
-- `apply` / `update_profile` are **not** part of the smoke test. `apply` starts a real application on the testing main app. Call it only on purpose.
+- `apply` / `update_profile` are **not** part of the smoke test. `apply` starts a real application on the testing system. Call it only on purpose.
 
 ## 7. When something fails
 
 | You see | Meaning | What to do |
 |---|---|---|
 | `IP_NOT_ALLOWED` (403) | Your public IP is not on the allowlist. | Check `curl https://api.ipify.org`, send it to the SDK owner. Happens again if you change network. |
-| `AUTH_FAILED` (401) | Wrong or expired key or secret. | Re-check the env vars. No spaces or quotes in the values. Keys expire after ~6 months. |
+| `AUTH_FAILED` (401) | Wrong or expired key or secret. | Re-check the env vars. No spaces or quotes in the values. Keys expire. |
 | `ACCOUNT_NOT_ENABLED` | API access is off for the test company. | Ask the SDK owner. |
-| `RATE_LIMITED` (429) | More than 3 registrations for one phone in an hour. | Use a new phone number. The SDK already retried twice. |
+| `RATE_LIMITED` (429) | Too many registrations for one phone in a short time. | Use a new phone number. The SDK already retried twice. |
 | `INVALID_PHONE` | Phone is not exactly 10 digits. | Fix the number. |
 | `LINK_INVALID` (401) | The link was already used, or it is older than 15 minutes. | Create a new link. |
 | `CONSENT_REQUIRED` (403) | You skipped `consent()`, or used the session from before it. | Call `consent()` first and keep using the same session object. |
 | `NOT_FOUND` | Unknown customer, or the route is not deployed. | Check the `referral_id`. |
-| `SERVICE_UNAVAILABLE` (502/503) | The testing backend or the main app behind it failed. | Wait a minute and retry. If it persists, send the SDK owner the time and the failing step. |
+| `SERVICE_UNAVAILABLE` (502/503) | The testing backend, or a service behind it, failed. | Wait a minute and retry. If it persists, send the SDK owner the time and the failing step. |
 | `FAIL ... timed out` | A slow first call on the testing server. | Run again. The scripts allow 30 to 60 seconds. |
 | Link lands on a login page | Testing server's journey URL is misconfigured. | Tell the SDK owner. |
 
@@ -173,10 +176,9 @@ The full list of error codes is in the README of each SDK. Every call and parame
 ## 8. Known limits of the testing environment
 
 - **Production is not live.** The routes are not deployed there yet, so the SDK's default address will fail until it is. Always pass the testing `base_url` / `baseUrl`.
-- **Webhooks do not send yet.** The sender on the main app is not built. `get_webhook` works, but no events will arrive.
+- **Webhooks do not send yet.** `get_webhook` works, but no events will arrive.
 - **OTP is off** for the test company, so `send_otp` / `verify_otp` are untested.
 - **Not covered by the smoke test:** `update_profile` and `apply`.
-- The `iss` field inside the link's token says the production address even on testing. That is expected for now.
 - This is a shared testing database. Test customers stay there. Please do not store anything real.
 
 ## 9. Reporting a problem

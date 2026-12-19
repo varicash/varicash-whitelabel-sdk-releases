@@ -39,7 +39,7 @@ You can:
 | | |
 |---|---|
 | Production API | `https://api.partners.varicash.com` (not live yet, see [Go-live](#15-go-live-checklist)) |
-| Testing API | `https://testing.api.partners.varicash.in` |
+| Testing API | Address given to you by Varicash |
 | Format | JSON over HTTPS |
 | Auth | Access key + secret key headers, from an allowlisted server IP |
 
@@ -82,7 +82,7 @@ Terms used throughout:
 
 Varicash sets up your company and gives you:
 
-1. An **access key** and **secret key**. The secret is shown **once**, so store it immediately. Keys expire after about 6 months, and you have one active key at a time.
+1. An **access key** and **secret key**. The secret is shown **once**, so store it immediately. Keys expire, and you have one active key at a time.
 2. An **IP allowlist**: the public IPs of the servers that will call the API. Calls from any other IP fail with `IP_NOT_ALLOWED`.
 3. A **platform name** (shown on the page) and a list of **approved return domains** for `returnUrl`.
 
@@ -158,7 +158,7 @@ Every server API request carries two headers:
 The SDKs add these for you. Rules:
 
 - Requests must come from an **allowlisted IP**.
-- Keys **expire** (about 6 months). Rotate before then.
+- Keys **expire**. Rotate before then.
 - Keep the secret on the server. Anyone who has it can act as you.
 - A wrong, revoked or expired key returns `AUTH_FAILED` (401). A non-allowlisted IP returns `IP_NOT_ALLOWED` (403).
 
@@ -432,7 +432,7 @@ Body:
 ```
 Headers: `X-Varicash-Event-Id`, `X-Varicash-Event`, `X-Varicash-Timestamp`. The `lender`, `step`, `amounts` and `external_ref` fields appear only when they apply.
 
-**Webhooks are not signed**, so anyone who learns your URL could send fakes. Therefore:
+Treat a webhook as a notification, not as proof. Therefore:
 
 1. **Deduplicate on `event_id`.** An event can arrive more than once.
 2. **Confirm with `getCustomer`** before acting on money or status.
@@ -488,12 +488,11 @@ except ApiError as e:
 
 | Limit | Value |
 |---|---|
-| Registrations per phone | 3 per hour |
-| Registrations per company | a daily cap (default 1000) |
+| Registrations | Rate limited per phone number and per company. On `RATE_LIMITED`, wait and retry. |
 | Link lifetime | 15 minutes, single use |
 | Client session | 30 minutes, renewable up to 2 hours |
 | List page size | 2 to 5 |
-| Key lifetime | about 6 months |
+| Key lifetime | Limited. Rotate before it expires. |
 
 The SDKs automatically retry **429, 5xx and network errors twice**, waiting for `Retry-After` when the server sends it. This is safe for every call: registering again returns the existing customer, reads are reads, and an extra link is harmless because links are single use.
 
@@ -505,7 +504,7 @@ If you call the REST API directly, apply the same retry rule yourself.
 - Send customers only the `url`. Treat it like a password. Do not log or share it.
 - Call only from allowlisted IPs, and keep the list short.
 - Rotate the key before it expires, and immediately if it may have leaked.
-- Verify status on your server with `getCustomer`. Do not trust browser callbacks or unsigned webhooks.
+- Verify status on your server with `getCustomer`. Do not trust browser callbacks or webhook bodies on their own.
 - Use `https` everywhere. The SDKs refuse plain `http` (except `localhost`, for local development).
 
 ## 14. Testing
@@ -532,7 +531,7 @@ Use the testing environment with test phone numbers. The step-by-step guide and 
 
 **The link says it is invalid.** Links work once and last 15 minutes. Create a new one with `createClientToken`.
 
-**Can the same phone be registered twice?** Yes, it is safe. You get the existing customer with `created = false`. There is a limit of 3 attempts per phone per hour.
+**Can the same phone be registered twice?** Yes, it is safe. You get the existing customer with `created = false`. Repeated attempts for one phone are rate limited.
 
 **What phone format do I use?** Exactly 10 digits, for example `9876543210`.
 

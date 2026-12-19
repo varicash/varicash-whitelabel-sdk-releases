@@ -6,8 +6,8 @@ import { Varicash, ApiError } from "@varicash/whitelabel-sdk";
 import { ClientSession } from "@varicash/whitelabel-sdk/client";
 
 const { VC_ACCESS_KEY: accessKey, VC_SECRET_KEY: secretKey, VC_TEST_PHONE: phone } = process.env;
-const baseUrl = process.env.VC_BASE_URL ?? "https://testing.api.partners.varicash.in";
-if (!accessKey || !secretKey || !phone) { console.error("Set VC_ACCESS_KEY, VC_SECRET_KEY and VC_TEST_PHONE (see TESTING.md)."); process.exit(1); }
+const baseUrl = process.env.VC_BASE_URL;
+if (!accessKey || !secretKey || !phone || !baseUrl) { console.error("Set VC_ACCESS_KEY, VC_SECRET_KEY, VC_BASE_URL and VC_TEST_PHONE (see TESTING.md)."); process.exit(1); }
 
 const failed = [];
 async function step(name, fn) {

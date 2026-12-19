@@ -1,6 +1,7 @@
 """Smoke test for the Python SDK against the Varicash testing environment.
 
     export VC_ACCESS_KEY=...  VC_SECRET_KEY=...        # from the SDK owner, never commit them
+    export VC_BASE_URL=...                             # testing address from the SDK owner
     export VC_TEST_PHONE=9000000123                    # a made-up 10-digit number, new each run
     python testing/smoke.py
 
@@ -12,10 +13,10 @@ import urllib.parse
 
 from varicash_whitelabel import ApiError, ClientSession, Varicash
 
-BASE = os.environ.get("VC_BASE_URL", "https://testing.api.partners.varicash.in")
+BASE = os.environ.get("VC_BASE_URL")
 KEY, SECRET, PHONE = os.environ.get("VC_ACCESS_KEY"), os.environ.get("VC_SECRET_KEY"), os.environ.get("VC_TEST_PHONE")
-if not (KEY and SECRET and PHONE):
-    sys.exit("Set VC_ACCESS_KEY, VC_SECRET_KEY and VC_TEST_PHONE (see TESTING.md).")
+if not (KEY and SECRET and PHONE and BASE):
+    sys.exit("Set VC_ACCESS_KEY, VC_SECRET_KEY, VC_BASE_URL and VC_TEST_PHONE (see TESTING.md).")
 
 failed = []
 
