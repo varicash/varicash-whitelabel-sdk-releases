@@ -1,6 +1,9 @@
 # Varicash white-label SDK: downloads
 
-Installable files for the Varicash partner SDKs. Usage docs are on each release page.
+Installable files and documentation for the Varicash partner SDKs.
+
+- **[Developer guide](docs/README.md)**: how it works, every call and parameter, errors, webhooks, go-live checklist.
+- **[Testing guide](TESTING.md)**: try the SDK against the testing environment, with ready-made smoke tests in [`testing/`](testing).
 
 | SDK | Install |
 |---|---|
